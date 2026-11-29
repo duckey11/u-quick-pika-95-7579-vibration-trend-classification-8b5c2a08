@@ -111,15 +111,23 @@ def classify(ts, vs):
             if late - early > 0.25 * (early - b0):
                 return "sustained_rise", ta[onset]
             return "step_stable", ta[onset]
+        # Ambiguous between rule C and confirmation: exactly 6
+        # post-onset readings, or a post-onset span of 7 to under
+        # 14 days, with a solid pre-onset baseline. Not confirmable
+        # as a change, and not a no-change call either.
+        if (len(pre) >= 6 and pre and pre[-1] - pre[0] >= 10
+                and (len(post) == 6
+                     or 7 <= post[-1][0] - post[0][0] < 14)):
+            return "insufficient_data", None
         # Ambiguous / unconfirmed departure: fall through to rule C.
 
-    # Rule C: clear upward departure only at the very end, 2-5 elevated
+    # Rule C: clear upward departure only at the very end, 2-6 elevated
     # active readings, last active time within 7 days of the midpoint
     # between the last pre-departure active time and the first tail time.
     tail = 0
     while tail < n and vc[n - 1 - tail] > thr:
         tail += 1
-    if 2 <= tail <= 5:
+    if 2 <= tail <= 6:
         s = n - tail
         tail_med = median(vc[s:])
         mid = (ta[s - 1] + ta[s]) / 2.0
